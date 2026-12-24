@@ -1,0 +1,253 @@
+
+<!DOCTYPE html>
+<html lang="{{ language|default('en') }}">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#080d0b">
+
+    <title>
+        {% if language == 'gu' %}
+            પાક મેળ ખાતો નથી | CropVision AI
+        {% else %}
+            Crop Mismatch | CropVision AI
+        {% endif %}
+    </title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+            background: #080d0b;
+            color: #f0f5ed;
+            font-family: Arial, sans-serif;
+        }
+
+        .warning-card {
+            width: 100%;
+            max-width: 540px;
+            padding: 30px;
+            border: 1px solid #293a2e;
+            border-radius: 22px;
+            background: #101914;
+            text-align: center;
+            box-shadow: 0 20px 70px rgba(0, 0, 0, .35);
+        }
+
+        .warning-icon {
+            width: 68px;
+            height: 68px;
+            display: grid;
+            place-items: center;
+            margin: 0 auto 20px;
+            border-radius: 50%;
+            background: rgba(255, 174, 67, .12);
+            color: #ffbd62;
+            font-size: 34px;
+        }
+
+        h1 {
+            margin-bottom: 12px;
+            font-size: 27px;
+        }
+
+        .message {
+            color: #aebcaf;
+            font-size: 15px;
+            line-height: 1.8;
+        }
+
+        .preview {
+            width: 100%;
+            max-height: 260px;
+            object-fit: contain;
+            margin: 24px 0;
+            border: 1px solid #293a2e;
+            border-radius: 14px;
+            background: #080d0b;
+        }
+
+        .crop-details {
+            padding: 18px;
+            border: 1px solid #293a2e;
+            border-radius: 14px;
+            background: #0b120e;
+            text-align: left;
+        }
+
+        .crop-details p {
+            margin: 9px 0;
+            color: #b8c6b9;
+            line-height: 1.6;
+        }
+
+        .crop-details strong {
+            color: #a3f56b;
+        }
+
+        .confidence {
+            color: #a3f56b;
+            font-size: 13px;
+        }
+
+        .retry-button {
+            display: block;
+            width: 100%;
+            margin-top: 24px;
+            padding: 15px;
+            border: none;
+            border-radius: 12px;
+            background: #a3f56b;
+            color: #101914;
+            font-size: 16px;
+            font-weight: bold;
+            text-decoration: none;
+            cursor: pointer;
+            transition: .25s;
+        }
+
+        .retry-button:hover {
+            background: #b9ff89;
+            transform: translateY(-2px);
+        }
+
+        .brand {
+            margin-top: 22px;
+            color: #718174;
+            font-size: 12px;
+        }
+    </style>
+</head>
+
+<body>
+
+    {% set crop_names = {
+        'wheat': {'en': 'Wheat', 'gu': 'ઘઉં'},
+        'cotton': {'en': 'Cotton', 'gu': 'કપાસ'},
+        'groundnut': {'en': 'Groundnut', 'gu': 'મગફળી'},
+        'sesame': {'en': 'Sesame', 'gu': 'તલ'},
+        'cumin': {'en': 'Cumin', 'gu': 'જીરું'},
+        'castor': {'en': 'Castor', 'gu': 'એરંડા'},
+        'pearl millet': {'en': 'Pearl Millet', 'gu': 'બાજરી'},
+        'bajra': {'en': 'Pearl Millet', 'gu': 'બાજરી'},
+        'mustard': {'en': 'Mustard', 'gu': 'રાઈ'},
+        'chickpea': {'en': 'Chickpea', 'gu': 'ચણા'},
+        'pigeon pea': {'en': 'Pigeon Pea', 'gu': 'તુવેર'},
+        'apple': {'en': 'Apple', 'gu': 'સફરજન'},
+        'blueberry': {'en': 'Blueberry', 'gu': 'બ્લૂબેરી'},
+        'grape': {'en': 'Grape', 'gu': 'દ્રાક્ષ'},
+        'orange': {'en': 'Orange', 'gu': 'સંતરું'},
+        'peach': {'en': 'Peach', 'gu': 'પીચ'},
+        'potato': {'en': 'Potato', 'gu': 'બટાકા'},
+        'raspberry': {'en': 'Raspberry', 'gu': 'રાસબેરી'},
+        'soybean': {'en': 'Soybean', 'gu': 'સોયાબીન'},
+        'squash': {'en': 'Squash', 'gu': 'સ્ક્વોશ'},
+        'tomato': {'en': 'Tomato', 'gu': 'ટામેટા'}
+    } %}
+
+    {% set selected_key = selected_crop|lower|replace('_', ' ') %}
+    {% set detected_key = detected_crop|lower|replace('_', ' ') %}
+
+    {% set selected_name = crop_names.get(selected_key, {'en': selected_crop|title, 'gu': selected_crop|title}) %}
+    {% set detected_name = crop_names.get(detected_key, {'en': detected_crop|title, 'gu': detected_crop|title}) %}
+
+    <main class="warning-card">
+
+        <div class="warning-icon">⚠</div>
+
+        {% if language == 'gu' %}
+
+            <h1>પાક મેળ ખાતો નથી!</h1>
+
+            <p class="message">
+                તમે પસંદ કરેલો પાક અને અપલોડ કરેલી તસવીરનો
+                AI દ્વારા અનુમાનિત પાક અલગ છે.
+                કૃપા કરીને પાકની પસંદગી અને તસવીર તપાસો.
+            </p>
+
+            <img
+                class="preview"
+                src="{{ uploaded_image_url }}"
+                alt="Uploaded leaf image"
+            >
+
+            <div class="crop-details">
+
+                <p>
+                    પસંદ કરેલો પાક:
+                    <strong>{{ selected_name.gu }}</strong>
+                </p>
+
+                <p>
+                    AI દ્વારા અનુમાનિત પાક:
+                    <strong>{{ detected_name.gu }}</strong>
+                </p>
+
+                <p class="confidence">
+                    AI પાક અનુમાન વિશ્વાસ: {{ confidence }}%
+                </p>
+
+            </div>
+
+            <a class="retry-button"
+               href="{{ url_for('ai_engine_page') }}?lang=gu">
+                ફરી પ્રયાસ કરો
+            </a>
+
+        {% else %}
+
+            <h1>Crop Mismatch Detected!</h1>
+
+            <p class="message">
+                The selected crop and the crop detected in your
+                uploaded image do not match.
+                Please check your crop selection and image.
+            </p>
+
+            <img
+                class="preview"
+                src="{{ uploaded_image_url }}"
+                alt="Uploaded leaf image"
+            >
+
+            <div class="crop-details">
+
+                <p>
+                    Selected crop:
+                    <strong>{{ selected_name.en }}</strong>
+                </p>
+
+                <p>
+                    AI-detected crop:
+                    <strong>{{ detected_name.en }}</strong>
+                </p>
+
+                <p class="confidence">
+                    Crop prediction confidence: {{ confidence }}%
+                </p>
+
+            </div>
+
+            <a class="retry-button"
+               href="{{ url_for('ai_engine_page') }}?lang=en">
+                Try Again
+            </a>
+
+        {% endif %}
+
+        <p class="brand">CropVision AI 3.0</p>
+
+    </main>
+
+</body>
+</html>

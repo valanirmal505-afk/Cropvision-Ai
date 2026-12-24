@@ -1,0 +1,1628 @@
+
+<!DOCTYPE html>
+<html lang="{{ language|default('en') }}">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#050b09">
+
+    <title>CropVision AI 3.0 | Intelligent Scanner</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&family=Noto+Sans+Gujarati:wght@400;500;600;700&display=swap"
+          rel="stylesheet">
+
+    <style>
+        :root {
+            --bg: #050b09;
+            --surface: #0c1511;
+            --surface-2: #101d16;
+            --green: #70f5ad;
+            --green-bright: #a1ffc8;
+            --green-dark: #173d29;
+            --text: #eaf7ef;
+            --muted: #829b8c;
+            --border: rgba(112,245,173,.17);
+            --danger: #ff8585;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background:
+                radial-gradient(ellipse at 50% 5%,
+                    rgba(31,112,69,.16), transparent 42%),
+                var(--bg);
+            color: var(--text);
+            font-family: 'DM Sans', sans-serif;
+        }
+
+        body::before {
+            content: "";
+            position: fixed;
+            inset: 0;
+            z-index: -1;
+            pointer-events: none;
+            opacity: .13;
+            background-image:
+                linear-gradient(rgba(112,245,173,.07) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(112,245,173,.07) 1px, transparent 1px);
+            background-size: 48px 48px;
+            mask-image: linear-gradient(to bottom, black, transparent 80%);
+        }
+
+        button, input, select {
+            font: inherit;
+        }
+
+        .scanner-container {
+            width: min(100% - 32px, 1050px);
+            margin: 48px auto 65px;
+        }
+
+        /* HEADER */
+
+        .scanner-header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .system-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 9px;
+            padding: 8px 15px;
+            border: 1px solid var(--border);
+            border-radius: 30px;
+            background: rgba(112,245,173,.045);
+            color: var(--green);
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: 2px;
+        }
+
+        .status-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: var(--green);
+            box-shadow: 0 0 12px var(--green);
+            animation: statusPulse 1.7s infinite;
+        }
+
+        @keyframes statusPulse {
+            50% {
+                opacity: .35;
+                box-shadow: 0 0 3px var(--green);
+            }
+        }
+
+        .scanner-header h1 {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: clamp(31px, 5vw, 49px);
+            line-height: 1.15;
+            margin: 20px 0 12px;
+            letter-spacing: -1.5px;
+        }
+
+        .scanner-header h1 span {
+            color: var(--green);
+        }
+
+        .scanner-header p {
+            max-width: 600px;
+            margin: auto;
+            color: var(--muted);
+            font-size: 14px;
+            line-height: 1.8;
+        }
+
+        /* MAIN CARD */
+
+        .scanner-card {
+            position: relative;
+            overflow: hidden;
+            padding: 26px;
+            border: 1px solid var(--border);
+            border-radius: 25px;
+            background:
+                linear-gradient(145deg,
+                    rgba(17,32,24,.97),
+                    rgba(7,15,11,.99));
+            box-shadow:
+                0 25px 90px rgba(0,0,0,.4),
+                0 0 45px rgba(57,190,115,.035);
+        }
+
+        .scanner-card::before {
+            content: "";
+            position: absolute;
+            width: 250px;
+            height: 250px;
+            top: -170px;
+            left: calc(50% - 125px);
+            border-radius: 50%;
+            background: rgba(82,244,157,.12);
+            filter: blur(75px);
+            pointer-events: none;
+        }
+
+        .scanner-topline {
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 22px;
+        }
+
+        .scanner-topline h2 {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 15px;
+            margin: 0;
+        }
+
+        .scanner-version {
+            color: var(--muted);
+            font-size: 10px;
+            letter-spacing: 1px;
+        }
+
+        /* CROP SELECT */
+
+        .form-group {
+            position: relative;
+            margin-bottom: 23px;
+        }
+
+        .field-label {
+            display: block;
+            color: #ccebd8;
+            font-size: 13px;
+            font-weight: 700;
+            margin-bottom: 10px;
+        }
+
+        .crop-select {
+            width: 100%;
+            padding: 15px 17px;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            outline: none;
+            background: #09140e;
+            color: var(--text);
+            font-size: 14px;
+            cursor: pointer;
+            transition: .2s;
+        }
+
+        .crop-select:focus {
+            border-color: var(--green);
+            box-shadow: 0 0 0 3px rgba(112,245,173,.08);
+        }
+
+        .crop-count {
+            color: var(--muted);
+            font-size: 11px;
+            margin-top: 9px;
+        }
+
+        /* SCANNER AREA */
+
+        .scanner-stage {
+            position: relative;
+            width: 100%;
+            max-width: 650px;
+            min-height: 360px;
+            margin: 0 auto;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            border: 1px solid rgba(112,245,173,.13);
+            border-radius: 19px;
+            background:
+                radial-gradient(ellipse at center,
+                    rgba(37,100,62,.16),
+                    transparent 65%),
+                #07100b;
+            overflow: hidden;
+        }
+
+        .scanner-stage::before,
+        .scanner-stage::after {
+            content: "";
+            position: absolute;
+            width: 100%;
+            height: 1px;
+            left: 0;
+            background: rgba(112,245,173,.035);
+            pointer-events: none;
+        }
+
+        .scanner-stage::before {
+            top: 33%;
+        }
+
+        .scanner-stage::after {
+            top: 66%;
+        }
+
+        .scanner-corner {
+            position: absolute;
+            width: 28px;
+            height: 28px;
+            border-color: var(--green);
+            border-style: solid;
+            z-index: 3;
+            filter: drop-shadow(0 0 5px rgba(112,245,173,.55));
+        }
+
+        .corner-tl {
+            top: 15px;
+            left: 15px;
+            border-width: 2px 0 0 2px;
+            border-radius: 5px 0 0 0;
+        }
+
+        .corner-tr {
+            top: 15px;
+            right: 15px;
+            border-width: 2px 2px 0 0;
+            border-radius: 0 5px 0 0;
+        }
+
+        .corner-bl {
+            bottom: 15px;
+            left: 15px;
+            border-width: 0 0 2px 2px;
+            border-radius: 0 0 0 5px;
+        }
+
+        .corner-br {
+            bottom: 15px;
+            right: 15px;
+            border-width: 0 2px 2px 0;
+            border-radius: 0 0 5px 0;
+        }
+
+        .scan-decoration {
+            position: absolute;
+            width: 240px;
+            height: 240px;
+            border: 1px solid rgba(112,245,173,.07);
+            border-radius: 50%;
+            pointer-events: none;
+            animation: rotateRing 18s linear infinite;
+        }
+
+        .scan-decoration::before {
+            content: "";
+            position: absolute;
+            inset: 13px;
+            border: 1px dashed rgba(112,245,173,.12);
+            border-radius: 50%;
+        }
+
+        @keyframes rotateRing {
+            to { transform: rotate(360deg); }
+        }
+
+        .scanner-placeholder {
+            position: relative;
+            z-index: 2;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            pointer-events: none;
+        }
+
+        .leaf-icon {
+            width: 92px;
+            height: 92px;
+            display: grid;
+            place-items: center;
+            border: 1px solid rgba(112,245,173,.24);
+            border-radius: 25px;
+            background: rgba(112,245,173,.055);
+            font-size: 43px;
+            box-shadow: 0 0 45px rgba(112,245,173,.09);
+            animation: leafFloat 3s ease-in-out infinite;
+        }
+
+        @keyframes leafFloat {
+            50% { transform: translateY(-8px); }
+        }
+
+        .scanner-placeholder h3 {
+            margin: 20px 0 8px;
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 19px;
+        }
+
+        .scanner-placeholder p {
+            max-width: 330px;
+            margin: 0;
+            color: var(--muted);
+            font-size: 12px;
+            line-height: 1.7;
+        }
+
+        .scanner-hint {
+            margin-top: 18px;
+            padding: 8px 13px;
+            border-radius: 30px;
+            background: rgba(112,245,173,.06);
+            color: var(--green);
+            font-size: 10px;
+            letter-spacing: 1px;
+        }
+
+        /* PREVIEW */
+
+        .preview-container {
+            display: none;
+            position: relative;
+            z-index: 2;
+            width: 100%;
+            height: 100%;
+            min-height: 300px;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .preview-container img {
+            max-width: 100%;
+            max-height: 330px;
+            width: auto;
+            height: auto;
+            object-fit: contain;
+            border-radius: 10px;
+            box-shadow: 0 10px 40px rgba(0,0,0,.4);
+        }
+
+        .preview-tag {
+            position: absolute;
+            top: 8px;
+            left: 8px;
+            z-index: 4;
+            padding: 7px 11px;
+            border: 1px solid rgba(112,245,173,.3);
+            border-radius: 30px;
+            background: rgba(5,18,11,.9);
+            color: var(--green);
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: 1px;
+        }
+
+        .preview-remove {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            z-index: 5;
+            width: 33px;
+            height: 33px;
+            border: 1px solid rgba(255,130,130,.3);
+            border-radius: 50%;
+            background: #24120f;
+            color: #ff9999;
+            cursor: pointer;
+            font-size: 17px;
+        }
+
+        /* SCAN LINE */
+
+        .scan-line {
+            display: none;
+            position: absolute;
+            z-index: 4;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 3px;
+            background: var(--green-bright);
+            box-shadow:
+                0 0 10px var(--green),
+                0 0 25px var(--green),
+                0 0 55px rgba(112,245,173,.5);
+            pointer-events: none;
+        }
+
+        .scanner-stage.scanning .scan-line {
+            display: block;
+            animation: scanMove 2.2s ease-in-out infinite alternate;
+        }
+
+        @keyframes scanMove {
+            from { top: 0; }
+            to { top: calc(100% - 3px); }
+        }
+
+        /* UPLOAD */
+
+        .upload-input {
+            display: none;
+        }
+
+        .upload-controls {
+            width: 100%;
+            max-width: 650px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin: 17px auto 0;
+        }
+
+        .control-button {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            min-height: 52px;
+            padding: 12px;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            background: #101d16;
+            color: #d5eddf;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: .25s;
+        }
+
+        .control-button:hover {
+            border-color: var(--green);
+            background: rgba(112,245,173,.09);
+            color: var(--green-bright);
+            transform: translateY(-2px);
+        }
+
+        .control-icon {
+            font-size: 20px;
+        }
+
+        /* FILE INFORMATION */
+
+        .file-information {
+            display: none;
+            width: 100%;
+            max-width: 650px;
+            margin: 13px auto 0;
+            padding: 11px 14px;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            background: rgba(112,245,173,.035);
+            color: var(--muted);
+            font-size: 11px;
+            overflow-wrap: anywhere;
+        }
+
+        .file-information strong {
+            color: var(--green);
+        }
+
+        /* CAMERA */
+
+        .camera-container {
+            display: none;
+            position: relative;
+            z-index: 2;
+            width: 100%;
+            max-width: 650px;
+            text-align: center;
+        }
+
+        #cameraVideo {
+            display: block;
+            width: 100%;
+            max-height: 650px;
+            object-fit: contain;
+            border-radius: 12px;
+            background: #000;
+        }
+
+        .camera-live {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            margin-bottom: 12px;
+            color: var(--green);
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: 1px;
+        }
+
+        .camera-live span {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: #ff5555;
+            animation: statusPulse 1s infinite;
+        }
+
+        .camera-actions {
+            display: none;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 14px;
+        }
+        /* FIX: Full-size camera preview */
+#cameraContainer {
+    width: 100% !important;
+    max-width: 100% !important;
+    height: min(65vh, 520px) !important;
+    min-height: 320px;
+    position: relative;
+    overflow: hidden;
+    margin: 15px auto;
+    border-radius: 18px;
+    background: #000;
+}
+
+/* Camera video fills the preview */
+#cameraVideo {
+    display: block;
+    width: 100% !important;
+    height: 100% !important;
+    max-width: 100% !important;
+    max-height: none !important;
+    object-fit: contain;
+    border-radius: 18px;
+    background: #000;
+}
+        /* ANALYZE */
+
+        .submit-button {
+            position: relative;
+            width: 100%;
+            max-width: 650px;
+            min-height: 58px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            margin: 23px auto 0;
+            border: 1px solid rgba(174,255,207,.35);
+            border-radius: 13px;
+            background: linear-gradient(100deg, #42c981, #8affb8);
+            color: #06150d;
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 14px;
+            font-weight: 800;
+            letter-spacing: .6px;
+            cursor: pointer;
+            box-shadow: 0 0 25px rgba(82,220,139,.13);
+            transition: .25s;
+        }
+
+        .submit-button:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 0 35px rgba(82,220,139,.28);
+        }
+
+        .submit-button:disabled {
+            opacity: .45;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+
+        .submit-button.loading {
+            opacity: .8;
+        }
+
+        .button-arrow {
+            font-size: 19px;
+        }
+
+        /* ERROR */
+
+        .error-message {
+            display: none;
+            max-width: 650px;
+            margin: 13px auto 0;
+            padding: 12px 15px;
+            border: 1px solid rgba(255,120,120,.25);
+            border-radius: 10px;
+            background: rgba(255,100,100,.06);
+            color: var(--danger);
+            font-size: 12px;
+            line-height: 1.6;
+        }
+
+        /* DISCLAIMER */
+
+        .notice {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            margin-top: 24px;
+            padding: 16px;
+            border: 1px solid rgba(255,194,104,.16);
+            border-radius: 12px;
+            background: rgba(255,194,104,.035);
+            color: #b9b9a8;
+            font-size: 11px;
+            line-height: 1.8;
+        }
+
+        .notice-icon {
+            font-size: 19px;
+        }
+
+        .notice strong {
+            color: #ffc978;
+        }
+
+        .scanner-footer {
+            margin-top: 30px;
+            text-align: center;
+            color: #64796c;
+            font-size: 11px;
+        }
+
+        /* RESPONSIVE */
+
+        @media(max-width: 650px) {
+            .scanner-container {
+                width: calc(100% - 22px);
+                margin: 30px auto 45px;
+            }
+
+            .scanner-card {
+                padding: 17px 13px;
+                border-radius: 18px;
+            }
+
+            .scanner-stage {
+                min-height: 290px;
+                padding: 15px;
+            }
+
+            .scan-decoration {
+                width: 190px;
+                height: 190px;
+            }
+
+            .leaf-icon {
+                width: 75px;
+                height: 75px;
+                font-size: 35px;
+            }
+
+            .scanner-placeholder h3 {
+                font-size: 16px;
+            }
+
+            .scanner-placeholder p {
+                font-size: 11px;
+            }
+
+            .preview-container {
+                min-height: 240px;
+            }
+
+            .preview-container img {
+                max-height: 245px;
+            }
+
+            .upload-controls {
+                gap: 8px;
+            }
+
+            .control-button {
+                min-height: 49px;
+                font-size: 11px;
+                padding: 10px 5px;
+            }
+
+            .control-icon {
+                font-size: 17px;
+            }
+
+            .scanner-header h1 {
+                font-size: 32px;
+            }
+
+            .scanner-header p {
+                font-size: 12px;
+            }
+        }
+
+        @media(prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                animation-duration: .01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: .01ms !important;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<!-- NAVIGATION -->
+
+<nav class="navbar">
+
+    <a href="/" class="logo">
+        CROPVISION<span> AI.</span>
+    </a>
+
+    <div class="nav-links">
+        <a href="/" data-i18n="home">Home</a>
+        <a href="/index" class="active" data-i18n="scanner">AI Scanner</a>
+        <a href="weather"data-i18n="weather">Weather</a>
+        <a href="/market" data-i18n="solutions">Solutions</a>
+        <a href="/contact" data-i18n="contact">Contact Us</a>
+    </div>
+
+    <div class="language-switcher">
+    <button type="button" data-language="en">EN</button>
+    <button type="button" data-language="gu">ગુજરાતી</button>
+</div>
+
+</nav>
+
+<!-- MAIN SCANNER -->
+
+<main class="scanner-container">
+
+    <header class="scanner-header">
+
+        <div class="system-status">
+            <span class="status-dot"></span>
+            CROPVISION AI 3.0 · SYSTEM ONLINE
+        </div>
+
+        <h1 data-i18n="scannerTitle">
+            Intelligent Crop <span>Scanner</span>
+        </h1>
+
+        <p data-i18n="scannerDescription">
+            Upload or capture a crop leaf image to analyze its
+            possible health condition using artificial intelligence.
+        </p>
+
+    </header>
+
+
+    <section class="scanner-card">
+
+        <div class="scanner-topline">
+            <h2>◈ AI DIAGNOSTIC INTERFACE</h2>
+            <span class="scanner-version">AGRISMART ENGINE / V3.0</span>
+        </div>
+
+
+        <form id="uploadForm"
+              action="{{ url_for('cropvision_v3.analyze_v3') }}"
+              method="POST"
+              enctype="multipart/form-data">
+
+            <input type="hidden"
+                   name="lang"
+                   id="languageInput"
+                   value="en">
+
+
+            <!-- CROP SELECTION -->
+
+            <div class="form-group">
+
+                <label class="field-label"
+                       for="cropSelect"
+                       data-i18n="selectCrop">
+                    Select Your Crop
+                </label>
+
+                <select class="crop-select"
+        name="crop"
+        id="cropSelect"
+        required>
+
+    <option value="" data-i18n="chooseCrop">
+        Choose a crop
+    </option>
+
+    {% for crop in supported_crops %}
+        <option value="{{ crop }}"
+                data-crop="{{ crop|lower }}">
+            {{ crop|replace("_", " ")|title }}
+        </option>
+    {% endfor %}
+
+</select>
+                <div class="crop-count">
+                    {{ supported_crops|length }}
+                    supported crops available in the AgriSmart model.
+                </div>
+
+                {% if not supported_crops %}
+                    <div class="error-message" style="display:block;">
+                        Crop list could not be loaded. Check the model
+                        checkpoint and server terminal.
+                    </div>
+                {% endif %}
+
+            </div>
+
+
+            <!-- SCANNER VIEW -->
+
+            <div class="form-group">
+
+                <label class="field-label" data-i18n="uploadImage">
+                    Upload Leaf Image
+                </label>
+
+                <div class="scanner-stage" id="scannerStage">
+
+                    <div class="scan-decoration"></div>
+
+                    <div class="scanner-corner corner-tl"></div>
+                    <div class="scanner-corner corner-tr"></div>
+                    <div class="scanner-corner corner-bl"></div>
+                    <div class="scanner-corner corner-br"></div>
+
+                    <div class="scan-line"></div>
+
+
+                    <!-- EMPTY STATE -->
+
+                    <div class="scanner-placeholder"
+                         id="scannerPlaceholder">
+
+                        <div class="leaf-icon">🌿</div>
+
+                        <h3 data-i18n="dropImage">
+                            Place Your Leaf Image Here
+                        </h3>
+
+                        <p data-i18n="supportedFormats">
+                            JPG, JPEG, PNG or WEBP · Maximum 10 MB
+                        </p>
+
+                        <div class="scanner-hint">
+                            DRAG & DROP / SELECT IMAGE
+                        </div>
+
+                    </div>
+
+
+                    <!-- IMAGE PREVIEW -->
+
+                    <div class="preview-container"
+                         id="previewContainer">
+
+                        <div class="preview-tag">
+                            IMAGE READY
+                        </div>
+
+                        <button type="button"
+                                class="preview-remove"
+                                id="removeImage"
+                                aria-label="Remove selected image">
+                            ×
+                        </button>
+
+                        <img id="imagePreview"
+                             alt="Selected crop leaf preview">
+
+                    </div>
+
+
+                    <!-- CAMERA VIEW -->
+
+                    <div class="camera-container"
+                         id="cameraContainer">
+
+                        <div class="camera-live">
+                            <span></span>
+                            LIVE CAMERA
+                        </div>
+
+                        <video id="cameraVideo"
+                               autoplay
+                               playsinline></video>
+
+                        <canvas id="cameraCanvas"
+                                style="display:none;"></canvas>
+
+                    </div>
+
+                </div>
+
+
+                <!-- FILE INPUT -->
+
+                <input type="file"
+                       name="image"
+                       id="imageInput"
+                       class="upload-input"
+                       accept="image/jpeg,image/png,image/webp"
+                       required>
+
+
+                <!-- CONTROLS -->
+
+                <div class="upload-controls">
+
+                    <button type="button"
+                            class="control-button"
+                            id="selectImageButton">
+
+                        <span class="control-icon">↥</span>
+                        <span data-i18n="uploadImage">
+                            Upload Image
+                        </span>
+
+                    </button>
+
+                    <button type="button"
+                            class="control-button"
+                            id="openCamera">
+
+                        <span class="control-icon">◎</span>
+                        <span data-i18n="openCamera">
+                            Open Camera
+                        </span>
+
+                    </button>
+
+                </div>
+
+
+                <!-- CAMERA ACTIONS -->
+
+                <div class="camera-actions"
+                     id="cameraActions">
+
+                    <button type="button"
+                            class="control-button"
+                            id="capturePhoto">
+                        📸
+                        <span data-i18n="capturePhoto">
+                            Capture Photo
+                        </span>
+                    </button>
+
+                    <button type="button"
+                            class="control-button"
+                            id="closeCamera">
+                        ✕
+                        <span data-i18n="closeCamera">
+                            Close Camera
+                        </span>
+                    </button>
+
+                </div>
+
+
+                <!-- FILE DETAILS -->
+
+                <div class="file-information"
+                     id="fileInformation">
+
+                    <strong>SELECTED FILE:</strong>
+                    <span id="previewName"></span>
+
+                </div>
+
+            </div>
+
+
+            <!-- ERROR -->
+
+            <div class="error-message"
+                 id="errorMessage"
+                 role="alert"
+                 aria-live="polite"></div>
+
+
+            <!-- ANALYZE BUTTON -->
+
+            <button type="submit"
+                    class="submit-button"
+                    id="submitButton"
+                    {% if not supported_crops %}disabled{% endif %}>
+
+                <span data-i18n="analyzeImage">
+                    ANALYZE IMAGE WITH AI
+                </span>
+
+                <span class="button-arrow">↗</span>
+
+            </button>
+
+        </form>
+
+
+        <!-- DISCLAIMER -->
+
+        <div class="notice">
+
+            <span class="notice-icon">ⓘ</span>
+
+            <div>
+                <strong data-i18n="importantNote">Important:</strong>
+
+                <span data-i18n="scannerDisclaimer">
+                    AI predictions are screening assistance, not confirmed
+                    diagnoses. Results should be checked with a qualified
+                    agricultural expert.
+                </span>
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <footer class="scanner-footer">
+        © 2026 CropVision AI 3.0 · Intelligent Agriculture Platform
+    </footer>
+
+</main>
+
+
+<!-- LANGUAGE SCRIPT -->
+
+<script src="{{ url_for('static', filename='js/language.js') }}"></script>
+
+
+<!-- SCANNER JAVASCRIPT -->
+
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+
+    const imageInput = document.getElementById("imageInput");
+    const imagePreview = document.getElementById("imagePreview");
+
+    const previewContainer = document.getElementById("previewContainer");
+    const previewName = document.getElementById("previewName");
+    const fileInformation = document.getElementById("fileInformation");
+
+    const scannerPlaceholder = document.getElementById("scannerPlaceholder");
+    const scannerStage = document.getElementById("scannerStage");
+
+    const cameraVideo = document.getElementById("cameraVideo");
+    const cameraCanvas = document.getElementById("cameraCanvas");
+    const cameraContainer = document.getElementById("cameraContainer");
+    const cameraActions = document.getElementById("cameraActions");
+
+    const selectImageButton = document.getElementById("selectImageButton");
+    const openCameraButton = document.getElementById("openCamera");
+    const capturePhotoButton = document.getElementById("capturePhoto");
+    const closeCameraButton = document.getElementById("closeCamera");
+    const removeImageButton = document.getElementById("removeImage");
+
+    const uploadForm = document.getElementById("uploadForm");
+    const submitButton = document.getElementById("submitButton");
+    const cropSelect = document.getElementById("cropSelect");
+
+    const errorMessage = document.getElementById("errorMessage");
+    const languageInput = document.getElementById("languageInput");
+
+    const MAX_FILE_SIZE = 10 * 1024 * 1024;
+
+    const ALLOWED_TYPES = [
+        "image/jpeg",
+        "image/png",
+        "image/webp"
+    ];
+
+    let cameraStream = null;
+    let previewUrl = null;
+
+
+    // ERROR HANDLING
+
+    function showError(message) {
+        errorMessage.textContent = message;
+        errorMessage.style.display = "block";
+    }
+
+    function clearError() {
+        errorMessage.textContent = "";
+        errorMessage.style.display = "none";
+    }
+
+
+    // CAMERA CLEANUP
+
+    function stopCamera() {
+
+        if (cameraStream) {
+            cameraStream.getTracks().forEach(track => track.stop());
+            cameraStream = null;
+        }
+
+        cameraVideo.pause();
+        cameraVideo.srcObject = null;
+
+        cameraContainer.style.display = "none";
+        cameraActions.style.display = "none";
+
+        openCameraButton.style.display = "flex";
+        selectImageButton.style.display = "flex";
+
+        scannerStage.classList.remove("scanning");
+    }
+
+
+    // PREVIEW CLEANUP
+
+    function clearPreview() {
+
+        if (previewUrl) {
+            URL.revokeObjectURL(previewUrl);
+            previewUrl = null;
+        }
+
+        imagePreview.removeAttribute("src");
+
+        previewContainer.style.display = "none";
+        fileInformation.style.display = "none";
+
+        previewName.textContent = "";
+
+        scannerPlaceholder.style.display = "flex";
+        scannerStage.classList.remove("scanning");
+    }
+
+
+    // IMAGE PREVIEW
+
+   function showPreview(file) {
+
+    if (!file || !file.type.startsWith("image/")) {
+        console.error("Invalid image file.");
+        return;
+    }
+
+    if (previewUrl) {
+        URL.revokeObjectURL(previewUrl);
+        previewUrl = null;
+    }
+
+    previewUrl = URL.createObjectURL(file);
+
+    imagePreview.onload = function () {
+        imagePreview.style.display = "block";
+    };
+
+    imagePreview.onerror = function () {
+        console.error("Failed to load image preview.");
+    };
+
+    imagePreview.src = previewUrl;
+
+    previewName.textContent =
+        file.name + " · " +
+        (file.size / 1024 / 1024).toFixed(2) + " MB";
+
+    scannerPlaceholder.style.display = "none";
+    cameraContainer.style.display = "none";
+
+    previewContainer.style.display = "flex";
+    fileInformation.style.display = "block";
+
+    scannerStage.classList.remove("scanning");
+}
+
+
+    // VALIDATE IMAGE
+
+    function validateImage(file) {
+
+        if (!file) {
+            return false;
+        }
+
+        if (!ALLOWED_TYPES.includes(file.type)) {
+            showError("Please select a JPG, JPEG, PNG or WEBP image.");
+            return false;
+        }
+
+        if (file.size > MAX_FILE_SIZE) {
+            showError("Image size must be smaller than 10 MB.");
+            return false;
+        }
+
+        if (file.size === 0) {
+            showError("The selected image is empty.");
+            return false;
+        }
+
+        return true;
+    }
+
+
+    // APPLY SELECTED FILE
+
+    function applyFile(file) {
+
+        clearError();
+
+        if (!validateImage(file)) {
+            imageInput.value = "";
+            clearPreview();
+            return;
+        }
+
+        stopCamera();
+        showPreview(file);
+    }
+
+
+    // FILE PICKER
+
+    selectImageButton.addEventListener("click", () => {
+        clearError();
+        imageInput.click();
+    });
+
+
+    imageInput.addEventListener("change", () => {
+
+        const file = imageInput.files[0];
+
+        if (file) {
+            applyFile(file);
+        }
+    });
+
+
+    // REMOVE IMAGE
+
+    removeImageButton.addEventListener("click", () => {
+
+        imageInput.value = "";
+
+        clearPreview();
+        clearError();
+    });
+
+
+    // DRAG AND DROP
+
+    scannerStage.addEventListener("dragover", event => {
+        event.preventDefault();
+        scannerStage.style.borderColor = "#70f5ad";
+    });
+
+    scannerStage.addEventListener("dragleave", () => {
+        scannerStage.style.borderColor = "";
+    });
+
+    scannerStage.addEventListener("drop", event => {
+
+        event.preventDefault();
+
+        scannerStage.style.borderColor = "";
+
+        const file = event.dataTransfer.files[0];
+
+        if (!file) return;
+
+        const transfer = new DataTransfer();
+        transfer.items.add(file);
+
+        imageInput.files = transfer.files;
+
+        applyFile(file);
+    });
+
+
+    // OPEN CAMERA
+
+    openCameraButton.addEventListener("click", async () => {
+
+        clearError();
+
+        if (!navigator.mediaDevices ||
+            !navigator.mediaDevices.getUserMedia) {
+
+            showError(
+                "Camera is unavailable. Use HTTPS or localhost and a supported browser."
+            );
+
+            return;
+        }
+
+        stopCamera();
+
+        try {
+
+            cameraStream = await navigator.mediaDevices.getUserMedia({
+
+                video: {
+                    facingMode: { ideal: "environment" },
+                    width: { ideal: 1280 },
+                    height: { ideal: 720 }
+                },
+
+                audio: false
+
+            });
+
+            cameraVideo.srcObject = cameraStream;
+
+            await cameraVideo.play();
+
+            scannerPlaceholder.style.display = "none";
+            previewContainer.style.display = "none";
+            fileInformation.style.display = "none";
+
+            cameraContainer.style.display = "block";
+            cameraActions.style.display = "flex";
+
+            openCameraButton.style.display = "none";
+            selectImageButton.style.display = "flex";
+
+            scannerStage.classList.add("scanning");
+
+        } catch (error) {
+
+            stopCamera();
+
+            showError(
+                "Unable to access the camera. Please allow camera permission and try again."
+            );
+
+            console.error("Camera error:", error);
+        }
+    });
+
+
+    // CAPTURE PHOTO
+
+    capturePhotoButton.addEventListener("click", () => {
+
+        clearError();
+
+        if (!cameraStream) {
+            showError("Please open the camera first.");
+            return;
+        }
+
+        const width = cameraVideo.videoWidth;
+        const height = cameraVideo.videoHeight;
+
+        if (!width || !height) {
+            showError("Camera is not ready. Please try again.");
+            return;
+        }
+
+        cameraCanvas.width = width;
+        cameraCanvas.height = height;
+
+        const context = cameraCanvas.getContext("2d");
+
+        context.drawImage(
+            cameraVideo,
+            0,
+            0,
+            width,
+            height
+        );
+
+        cameraCanvas.toBlob(blob => {
+
+            if (!blob) {
+                showError("Unable to capture the photo.");
+                return;
+            }
+
+            const file = new File(
+                [blob],
+                "cropvision-camera.jpg",
+                {
+                    type: "image/jpeg",
+                    lastModified: Date.now()
+                }
+            );
+
+            const transfer = new DataTransfer();
+
+            transfer.items.add(file);
+
+            imageInput.files = transfer.files;
+
+            stopCamera();
+
+            applyFile(file);
+
+        }, "image/jpeg", 0.92);
+    });
+
+
+    // CLOSE CAMERA
+
+    closeCameraButton.addEventListener("click", () => {
+
+        stopCamera();
+
+        scannerPlaceholder.style.display =
+            imageInput.files.length ? "none" : "flex";
+
+        if (imageInput.files.length) {
+            previewContainer.style.display = "flex";
+        } else {
+            previewContainer.style.display = "none";
+        }
+    });
+
+
+    // LANGUAGE
+
+    function syncLanguage() {
+
+        const activeButton = document.querySelector(
+            '[data-language].active'
+        );
+
+        if (activeButton) {
+            languageInput.value = activeButton.dataset.language;
+            return;
+        }
+
+        try {
+            const savedLanguage = localStorage.getItem(
+                "cropvision-language"
+            );
+
+            if (savedLanguage === "en" || savedLanguage === "gu") {
+                languageInput.value = savedLanguage;
+            }
+        } catch (error) {
+            console.warn("Language preference unavailable.");
+        }
+    }
+
+    document.querySelectorAll("[data-language]").forEach(button => {
+
+        button.addEventListener("click", () => {
+
+            languageInput.value = button.dataset.language;
+
+        });
+    });
+
+    syncLanguage();
+
+
+    // FORM SUBMISSION
+
+    uploadForm.addEventListener("submit", event => {
+
+        clearError();
+
+        const selectedCrop = cropSelect.value;
+        const selectedImage = imageInput.files[0];
+
+        if (!selectedCrop) {
+
+            event.preventDefault();
+
+            showError("Please select your crop before analysis.");
+
+            cropSelect.focus();
+
+            return;
+        }
+
+        if (!selectedImage) {
+
+            event.preventDefault();
+
+            showError("Please upload or capture a crop leaf image.");
+
+            return;
+        }
+
+        if (!validateImage(selectedImage)) {
+
+            event.preventDefault();
+
+            return;
+        }
+
+        syncLanguage();
+
+        // Stop camera before submitting.
+
+        stopCamera();
+
+        // Prevent duplicate submissions.
+
+        submitButton.disabled = true;
+        submitButton.classList.add("loading");
+
+        submitButton.innerHTML =
+            '<span>◌ ANALYZING IMAGE... PLEASE WAIT</span>';
+
+        scannerStage.classList.add("scanning");
+
+        // Normal POST submission continues to the existing Flask route.
+    });
+
+
+    // CLEANUP
+
+    window.addEventListener("pagehide", () => {
+
+        stopCamera();
+
+        if (previewUrl) {
+            URL.revokeObjectURL(previewUrl);
+            previewUrl = null;
+        }
+
+    });
+
+});
+</script>
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+
+    const imageInput = document.getElementById("imageInput");
+    const imagePreview = document.getElementById("imagePreview");
+
+    if (!imageInput || !imagePreview) {
+        console.error("CropVision: Image input or preview element not found.");
+        return;
+    }
+
+    let previewURL = null;
+
+    imageInput.addEventListener("change", function () {
+
+        const file = this.files[0];
+
+        if (!file) {
+            imagePreview.style.display = "none";
+            imagePreview.removeAttribute("src");
+            return;
+        }
+
+        if (!file.type.startsWith("image/")) {
+            alert("Please select a valid image.");
+            this.value = "";
+            return;
+        }
+
+        if (previewURL) {
+            URL.revokeObjectURL(previewURL);
+        }
+
+        previewURL = URL.createObjectURL(file);
+
+        imagePreview.onload = () => {
+            imagePreview.style.display = "block";
+        };
+
+        imagePreview.onerror = () => {
+            console.error("CropVision: Could not display selected image.");
+            imagePreview.style.display = "none";
+        };
+
+        imagePreview.src = previewURL;
+    });
+
+});
+</script>
+{% include "partials/chatbot_widget.html" %}
+</body>
+</html>

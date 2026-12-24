@@ -1,0 +1,77 @@
+
+<div id="cv-chat-widget">
+
+   <!-- Floating Button -->
+<button id="cv-chat-toggle" type="button" aria-label="Open CropVision AI chat">
+
+    <img
+        src="{{ url_for('static', filename='images/cropvision-bot.gif') }}"
+        alt="CropVision AI Robot"
+        class="cv-chat-bot-logo"
+    >
+
+    <span class="cv-chat-notification"></span>
+
+</button>
+    <!-- Chat Window -->
+    <div id="cv-chat-window" class="cv-chat-hidden">
+
+        <div class="cv-chat-header">
+            <div>
+                <strong>🌱 CropVision AI</strong>
+                <small>AI Agricultural Assistant</small>
+            </div>
+
+            <div class="cv-chat-header-actions">
+                <button id="cv-chat-clear" type="button" title="Clear chat">↻</button>
+                <button id="cv-chat-close" type="button" title="Close">×</button>
+            </div>
+        </div>
+
+        <!-- Language -->
+        <div class="cv-chat-language">
+            <button type="button" data-cv-lang="en" class="cv-lang-active">English</button>
+            <button type="button" data-cv-lang="gu">ગુજરાતી</button>
+        </div>
+
+        <!-- Messages -->
+        <div id="cv-chat-messages">
+
+            <div class="cv-chat-message cv-bot-message">
+                <div class="cv-chat-avatar">🌱</div>
+                <div class="cv-chat-bubble">
+                    Hello! I'm CropVision AI Assistant.
+                    Ask me about crops, plant diseases or farming.
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Input -->
+        <form id="cv-chat-form">
+
+            <textarea
+                id="cv-chat-input"
+                placeholder="Ask something..."
+                rows="1"
+                maxlength="4000"
+                required></textarea>
+
+            <button type="button" id="cv-chat-mic" title="Speak">🎙️</button>
+
+            <button type="submit" id="cv-chat-send" title="Send">➤</button>
+
+        </form>
+
+        <div id="cv-chat-status">
+            Powered by CropVision AI
+        </div>
+
+    </div>
+
+</div>
+
+<link rel="stylesheet"
+      href="{{ url_for('static', filename='css/chatbot-widget.css') }}">
+
+<script src="{{ url_for('static', filename='js/chatbot-widget.js') }}" defer></script>

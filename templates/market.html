@@ -1,0 +1,466 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#050b09">
+
+    <title>CropVision AI | Solutions</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&family=Noto+Sans+Gujarati:wght@400;500;600;700&display=swap"
+          rel="stylesheet">
+
+    <style>
+
+        .market-hero {
+            max-width: 1250px;
+            margin: auto;
+            padding: 75px 24px 45px;
+            text-align: center;
+        }
+
+        .market-hero h1 {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: clamp(2.5rem, 5vw, 4rem);
+            margin: 20px 0;
+        }
+
+        .market-hero p {
+            max-width: 700px;
+            margin: auto;
+            color: #9aada1;
+            line-height: 1.8;
+        }
+
+        .market-eyebrow {
+            color: #00ff88;
+            letter-spacing: 3px;
+            font-size: .75rem;
+            font-weight: 700;
+        }
+
+        .market-container {
+            max-width: 1250px;
+            padding: 25px 24px 90px;
+            margin: auto;
+        }
+
+        .market-heading {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 20px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+
+        .market-heading h2 {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 1.8rem;
+        }
+
+        .resource-count {
+            color: #00ff88;
+            border: 1px solid rgba(0,255,136,.25);
+            background: rgba(0,255,136,.07);
+            border-radius: 30px;
+            padding: 9px 16px;
+            font-size: .8rem;
+        }
+
+        /* SQUARE GRID */
+
+        .product-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 25px;
+        }
+
+        .product-card {
+            min-width: 0;
+            position: relative;
+            overflow: hidden;
+            border-radius: 18px;
+            border: 1px solid rgba(0,255,136,.16);
+            background: linear-gradient(145deg, #102017, #07100b);
+            transition: transform .3s ease, border-color .3s ease,
+                        box-shadow .3s ease;
+        }
+
+        .product-card:hover {
+            transform: translateY(-8px);
+            border-color: rgba(0,255,136,.6);
+            box-shadow: 0 15px 45px rgba(0,255,136,.09);
+        }
+
+        .product-image-wrapper {
+            width: 100%;
+            aspect-ratio: 1 / 1;
+            overflow: hidden;
+            position: relative;
+            background: #101b14;
+        }
+
+        .product-image {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+            transition: transform .5s ease;
+        }
+
+        .product-card:hover .product-image {
+            transform: scale(1.07);
+        }
+
+        .product-image-placeholder {
+            width: 100%;
+            height: 100%;
+            display: grid;
+            place-items: center;
+            font-size: 3.5rem;
+            color: #00ff88;
+            background: radial-gradient(circle, #173d27, #08120b);
+        }
+
+        .product-overlay {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(
+                to top,
+                rgba(0,0,0,.5),
+                transparent 50%
+            );
+            pointer-events: none;
+        }
+
+        .resource-badge {
+            position: absolute;
+            top: 15px;
+            left: 15px;
+            z-index: 2;
+            padding: 7px 12px;
+            border-radius: 30px;
+            font-size: .68rem;
+            letter-spacing: 1px;
+            color: #00ff88;
+            background: rgba(3,15,8,.9);
+            border: 1px solid rgba(0,255,136,.3);
+        }
+
+        .product-content {
+            padding: 22px;
+        }
+
+        .product-content h3 {
+            font-family: 'Space Grotesk', sans-serif;
+            color: #e8f7ed;
+            font-size: 1.15rem;
+            margin-bottom: 12px;
+            overflow-wrap: anywhere;
+        }
+
+        .disease-label {
+            font-size: .82rem;
+            color: #93a99a;
+            line-height: 1.6;
+            margin-bottom: 20px;
+        }
+
+        .disease-label span {
+            color: #00ff88;
+        }
+
+        .resource-button {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 13px 15px;
+            border-radius: 10px;
+            text-decoration: none;
+            font-weight: 700;
+            font-size: .8rem;
+            letter-spacing: .7px;
+            color: #041109;
+            background: linear-gradient(90deg, #00ff88, #8dffc2);
+            transition: transform .2s, box-shadow .2s;
+        }
+
+        .resource-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 7px 25px rgba(0,255,136,.2);
+            color: #041109;
+        }
+
+        .resource-unavailable {
+            display: block;
+            text-align: center;
+            padding: 13px;
+            border: 1px solid rgba(255,255,255,.1);
+            color: #83958a;
+            border-radius: 10px;
+            font-size: .8rem;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 65px 20px;
+            border: 1px dashed rgba(0,255,136,.25);
+            border-radius: 20px;
+            background: rgba(0,255,136,.025);
+        }
+
+        .empty-state-icon {
+            font-size: 3rem;
+            margin-bottom: 20px;
+        }
+
+        .empty-state h2 {
+            margin-bottom: 12px;
+        }
+
+        .empty-state p {
+            color: #91a59a;
+        }
+
+        .market-disclaimer {
+            margin-top: 35px;
+            padding: 18px 22px;
+            border-radius: 12px;
+            border: 1px solid rgba(0,255,136,.15);
+            background: rgba(0,255,136,.035);
+            color: #8fa397;
+            font-size: .83rem;
+            line-height: 1.8;
+        }
+
+        @media(max-width: 900px) {
+            .product-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+        @media(max-width: 560px) {
+            .product-grid {
+                grid-template-columns: 1fr;
+                gap: 20px;
+            }
+
+            .market-hero {
+                padding-top: 50px;
+            }
+
+            .market-container {
+                padding-left: 17px;
+                padding-right: 17px;
+            }
+
+            .product-image-wrapper {
+                aspect-ratio: 1 / 1;
+            }
+        }
+
+    </style>
+</head>
+
+<body>
+
+<!-- NAVIGATION -->
+
+<nav class="navbar">
+
+    <a href="/" class="logo">
+        CROPVISION<span> AI.</span>
+    </a>
+
+    <div class="nav-links">
+        <a href="/" data-i18n="home">Home</a>
+        <a href="/index" data-i18n="scanner">AI Scanner</a>
+        <a href="weather"data-i18n="weather">Weather</a>
+        <a href="/market"  class="active" data-i18n="solutions">Solutions</a>
+        <a href="/contact" data-i18n="contact">Contact Us</a>
+    </div>
+
+    <div class="language-switcher">
+    <button type="button" data-language="en">EN</button>
+    <button type="button" data-language="gu">ગુજરાતી</button>
+</div>
+
+</nav>
+
+<!-- HERO -->
+
+<section class="market-hero">
+
+    <span class="market-eyebrow"
+          data-i18n="resourcesEyebrow">
+        AGRICULTURAL RESOURCES
+    </span>
+
+    <h1 data-i18n="solutionsTitle">
+        Explore Solutions
+    </h1>
+
+    <p data-i18n="solutionsDescription">
+        Explore agricultural resources related to plant
+        health and disease management.
+    </p>
+
+</section>
+
+
+<!-- RESOURCE GRID -->
+
+<main class="market-container">
+
+    <div class="market-heading">
+
+        <h2 data-i18n="availableResources">
+            Available Resources
+        </h2>
+
+        <span class="resource-count">
+            ◈ CROPVISION DIRECTORY
+        </span>
+
+    </div>
+
+
+    <div class="product-grid">
+
+        {% for i in range(supplement_name|length) %}
+
+        <article class="product-card">
+
+            <div class="product-image-wrapper">
+
+                {% if supplement_image[i] %}
+
+                    <img
+                        src="{{ supplement_image[i] }}"
+                        class="product-image"
+                        alt="{{ supplement_name[i] }}"
+                        loading="lazy"
+                    >
+
+                {% else %}
+
+                    <div class="product-image-placeholder">
+                        🌿
+                    </div>
+
+                {% endif %}
+
+                <div class="product-overlay"></div>
+
+                <span class="resource-badge">
+                    <span data-i18n="resourceLabel">RESOURCE</span>
+                    {{ loop.index }}
+                </span>
+
+            </div>
+
+
+            <div class="product-content">
+
+                <h3>{{ supplement_name[i] }}</h3>
+
+                <p class="disease-label">
+                    <span data-i18n="relatedDisease">
+                        Related disease:
+                    </span>
+
+                    <span data-lang-en="{{ disease[i]|e if i < disease|length else 'Not specified' }}" data-lang-gu="{{ disease_gu[i]|e if i < disease_gu|length else 'ઉલ્લેખિત નથી' }}">{{ disease[i] if i < disease|length else 'Not specified' }}</span>
+                </p>
+
+
+                {% if buy[i] %}
+
+                    <a href="{{ buy[i] }}"
+                       target="_blank"
+                       rel="noopener noreferrer"
+                       class="resource-button"
+                       data-i18n="viewResource">
+                        VIEW RESOURCE ↗
+                    </a>
+
+                {% else %}
+
+                    <span class="resource-unavailable" data-i18n="resourceUnavailable">
+                        RESOURCE LINK UNAVAILABLE
+                    </span>
+
+                {% endif %}
+
+            </div>
+
+        </article>
+
+        {% else %}
+
+        <div class="empty-state">
+
+            <div class="empty-state-icon">🌱</div>
+
+            <h2 data-i18n="noProducts">
+                No resources found
+            </h2>
+
+            <p data-i18n="emptyProductsDescription">
+                The resource dataset currently has no entries.
+            </p>
+
+        </div>
+
+        {% endfor %}
+
+    </div>
+
+
+    <div class="market-disclaimer"
+         data-i18n="resourceDisclaimer">
+
+        These resources are provided for reference.
+        Always verify suitability and follow professional
+        agricultural guidance before using any product.
+
+    </div>
+
+</main>
+
+
+<!-- FOOTER -->
+
+<footer class="footer">
+
+    <div class="footer-inner">
+
+        <div>
+            <a href="/" class="logo">
+                CROPVISION<span> AI.</span>
+            </a>
+
+            <p data-i18n="footerDescription">
+                AI-powered crop health research project.
+            </p>
+        </div>
+
+        <p data-i18n="footerCopyright">
+            © 2026 CropVision AI. All rights reserved.
+        </p>
+
+    </div>
+
+</footer>
+
+
+<script src="{{ url_for('static', filename='js/language.js') }}"></script>
+{% include "partials/chatbot_widget.html" %}
+</body>
+</html>

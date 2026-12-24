@@ -1,0 +1,622 @@
+
+<!DOCTYPE html>
+<html lang="{{ language|default('en') }}">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <meta name="theme-color" content="#080d0b">
+
+    <title>CropVision AI | Analysis Result</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #080d0b;
+            color: #edf5ed;
+            font-family: Arial, sans-serif;
+            margin: 0;
+            min-height: 100vh;
+        }
+
+        .result-container {
+            max-width: 1100px;
+            margin: 40px auto;
+            padding: 20px;
+        }
+
+        /* HEADER */
+
+        .result-header {
+            text-align: center;
+            margin-bottom: 35px;
+        }
+
+        .result-header h1 {
+            color: #a3f56b;
+            font-size: 30px;
+            margin-bottom: 10px;
+        }
+
+        .result-header p {
+            color: #aab8aa;
+            font-size: 14px;
+        }
+
+        /* RESULT GRID */
+
+        .result-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 22px;
+        }
+
+        .result-card {
+            background: #101914;
+            border: 1px solid #26372b;
+            border-radius: 16px;
+            padding: 24px;
+            min-width: 0;
+        }
+
+        .result-card h2 {
+            color: #a3f56b;
+            margin-top: 0;
+            margin-bottom: 20px;
+            font-size: 19px;
+        }
+
+        /* UPLOADED IMAGE */
+
+        .uploaded-image {
+            display: block;
+            width: 100%;
+            max-height: 350px;
+            object-fit: contain;
+            border-radius: 12px;
+            background: #080d0b;
+        }
+
+        /* PREDICTION */
+
+        .prediction-name {
+            font-size: 25px;
+            font-weight: bold;
+            margin: 15px 0;
+            color: #edf5ed;
+            overflow-wrap: anywhere;
+        }
+
+        .confidence-value {
+            color: #a3f56b;
+            font-size: 26px;
+            font-weight: bold;
+            margin-top: 10px;
+        }
+
+        .prediction-item {
+            margin: 20px 0;
+        }
+
+        .prediction-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 9px;
+            font-size: 14px;
+        }
+
+        .prediction-info span {
+            overflow-wrap: anywhere;
+        }
+
+        .prediction-info strong {
+            color: #a3f56b;
+            white-space: nowrap;
+        }
+
+        .progress-track {
+            height: 10px;
+            border-radius: 20px;
+            background: #26372b;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: #a3f56b;
+            border-radius: 20px;
+        }
+
+        /* ADVISORY */
+
+        .advisory-list {
+            padding-left: 22px;
+            line-height: 1.9;
+            color: #d1dbd0;
+        }
+
+        .advisory-list li {
+            margin-bottom: 10px;
+        }
+
+        .disclaimer {
+            color: #c4cbbf;
+            font-size: 13px;
+            line-height: 1.7;
+            border-top: 1px solid #26372b;
+            margin-top: 22px;
+            padding-top: 15px;
+        }
+
+        /* MISMATCH */
+
+        .mismatch-card {
+            max-width: 750px;
+            margin: 25px auto;
+            padding: 30px;
+            background: #101914;
+            border: 1px solid #b98742;
+            border-radius: 16px;
+            text-align: center;
+        }
+
+        .mismatch-icon {
+            font-size: 42px;
+            margin-bottom: 12px;
+        }
+
+        .mismatch-card h2 {
+            color: #ffca70;
+            font-size: 25px;
+            margin-top: 0;
+        }
+
+        .mismatch-message {
+            color: #cbd5c9;
+            line-height: 1.8;
+        }
+
+        .mismatch-details {
+            background: #080d0b;
+            border: 1px solid #26372b;
+            border-radius: 12px;
+            padding: 18px;
+            margin-top: 22px;
+            text-align: left;
+        }
+
+        .mismatch-details p {
+            margin: 13px 0;
+            line-height: 1.6;
+            overflow-wrap: anywhere;
+        }
+
+        .mismatch-details strong {
+            color: #a3f56b;
+        }
+
+        /* BUTTONS */
+
+        .action-area {
+            text-align: center;
+            margin-top: 30px;
+        }
+
+        .action-button {
+            display: inline-block;
+            background: #a3f56b;
+            color: #101914;
+            text-decoration: none;
+            padding: 13px 25px;
+            border-radius: 9px;
+            font-weight: bold;
+            margin-top: 20px;
+            transition: 0.2s ease;
+        }
+
+        .action-button:hover {
+            background: #c1ff91;
+            transform: translateY(-2px);
+        }
+
+        /* LANGUAGE */
+
+        .language-controls {
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+            padding: 18px 5%;
+        }
+
+        .language-controls button {
+            background: #16221a;
+            border: 1px solid #52644e;
+            color: white;
+            padding: 8px 13px;
+            border-radius: 7px;
+            cursor: pointer;
+            font-size: 13px;
+        }
+
+        .language-controls button.active {
+            background: #a3f56b;
+            color: #101914;
+        }
+
+        /* RESPONSIVE */
+
+        @media (max-width: 700px) {
+
+            .result-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .result-container {
+                margin: 15px auto;
+                padding: 14px;
+            }
+
+            .result-header h1 {
+                font-size: 24px;
+            }
+
+            .result-card {
+                padding: 19px;
+            }
+
+            .mismatch-card {
+                padding: 22px 17px;
+            }
+
+            .mismatch-card h2 {
+                font-size: 21px;
+            }
+
+            .language-controls {
+                padding: 14px 18px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    
+
+    <!-- LANGUAGE SWITCHER -->
+
+    <div class="language-controls">
+
+        <button type="button" data-language="en">
+            English
+        </button>
+
+        <button type="button" data-language="gu">
+            ગુજરાતી
+        </button>
+
+    </div>
+
+
+    <main class="result-container">
+
+        <!-- PAGE HEADER -->
+
+        <header class="result-header">
+
+            <h1 data-i18n="resultTitle">
+                AI Analysis Result
+            </h1>
+
+            <p data-i18n="welcome">
+                Welcome to CropVision AI
+            </p>
+
+        </header>
+
+
+        {% if result.crop_mismatch %}
+
+            <!-- ================================= -->
+            <!--          CROP MISMATCH            -->
+            <!-- ================================= -->
+
+            <section class="mismatch-card">
+
+                <div class="mismatch-icon">
+                    ⚠️
+                </div>
+
+                <h2 data-i18n="cropMismatch">
+                    Crop Mismatch Detected
+                </h2>
+
+                <p class="mismatch-message"
+                   data-i18n="cropMismatchMessage">
+
+                    The selected crop does not match the crop
+                    detected in your uploaded image.
+
+                </p>
+
+
+                <div class="mismatch-details">
+
+                    <p>
+
+                        <strong data-i18n="selectedCrop">
+                            Selected Crop:
+                        </strong>
+
+                        {{ result.selected_crop
+                           |replace("_", " ")
+                           |title }}
+
+                    </p>
+
+
+                    <p>
+
+                        <strong data-i18n="detectedCrop">
+                            Detected Crop:
+                        </strong>
+
+                        {{ result.detected_crop
+                           |replace("_", " ")
+                           |title }}
+
+                    </p>
+
+
+                    <p>
+
+                        <strong data-i18n="detectionConfidence">
+                            Detection Confidence:
+                        </strong>
+
+                        {{ "%.2f"|format(
+                            result.detected_crop_confidence|float
+                        ) }}%
+
+                    </p>
+
+                </div>
+
+
+                <p class="mismatch-message"
+                   data-i18n="mismatchInstruction">
+
+                    Please select the correct crop and upload
+                    a clear image of its leaf.
+
+                </p>
+
+
+                <a href="{{ url_for('ai_engine_page') }}"
+                   class="action-button"
+                   data-i18n="tryAgain">
+
+                    Try Again
+
+                </a>
+
+            </section>
+
+
+        {% else %}
+
+            <!-- ================================= -->
+            <!--        NORMAL AI RESULT           -->
+            <!-- ================================= -->
+
+            <div class="result-grid">
+
+
+                <!-- UPLOADED IMAGE -->
+
+                <section class="result-card">
+
+                    <h2 data-i18n="uploadedImage">
+                        Uploaded Image
+                    </h2>
+
+                    <img
+                        src="{{ uploaded_image_url }}"
+                        alt="Uploaded crop leaf"
+                        class="uploaded-image"
+                    >
+
+                </section>
+
+
+                <!-- TOP PREDICTION -->
+
+                <section class="result-card">
+
+                    <h2 data-i18n="topPrediction">
+                        Top Prediction
+                    </h2>
+
+
+                    <p>
+
+                        <strong data-i18n="selectCrop">
+                            Crop
+                        </strong>:
+
+                        {{ result.top_prediction.crop
+                           |replace("_", " ")
+                           |title }}
+
+                    </p>
+
+
+                    <div class="prediction-name">
+
+                        {{ result.top_prediction.disease
+                           |replace("_", " ")
+                           |title }}
+
+                    </div>
+
+
+                    <p data-i18n="confidence">
+                        Model Confidence
+                    </p>
+
+
+                    <div class="confidence-value">
+
+                        {{ "%.2f"|format(
+                            result.top_prediction.confidence|float
+                        ) }}%
+
+                    </div>
+
+                </section>
+
+
+                <!-- OTHER PREDICTIONS -->
+
+                <section class="result-card">
+
+                    <h2 data-i18n="otherPredictions">
+                        Other Predictions
+                    </h2>
+
+
+                    {% for prediction in result.predictions %}
+
+                        <div class="prediction-item">
+
+                            <div class="prediction-info">
+
+                                <span>
+
+                                    {{ prediction.disease
+                                       |replace("_", " ")
+                                       |title }}
+
+                                </span>
+
+
+                                <strong>
+
+                                    {{ "%.2f"|format(
+                                        prediction.confidence|float
+                                    ) }}%
+
+                                </strong>
+
+                            </div>
+
+
+                            <div class="progress-track">
+
+                                <div
+                                    class="progress-fill"
+                                    style="width: {{ [0, [prediction.confidence|float, 100]|min]|max }}%;">
+                                </div>
+
+                            </div>
+
+                        </div>
+
+                    {% endfor %}
+
+                </section>
+
+
+                <!-- AGRICULTURAL ADVISORY -->
+
+                <section class="result-card">
+
+                    <h2 data-i18n="advisory">
+                        Agricultural Advisory
+                    </h2>
+
+
+                    <p>
+
+                        <strong>
+                            {{ result.advisory.crop
+                               |replace("_", " ")
+                               |title }}
+                        </strong>
+
+                        —
+
+                        {{ result.advisory.disease
+                           |replace("_", " ")
+                           |title }}
+
+                    </p>
+
+
+                    <h3 data-i18n="recommendations">
+                        Recommendations
+                    </h3>
+
+
+                    <ul class="advisory-list">
+
+                        {% for recommendation in
+                            result.advisory.recommendations %}
+
+                            <li>
+                                {{ recommendation }}
+                            </li>
+
+                        {% endfor %}
+
+                    </ul>
+
+
+                    <p class="disclaimer">
+
+                        {{ result.advisory.disclaimer }}
+
+                    </p>
+
+                </section>
+
+
+            </div>
+
+
+            <!-- NEW SCAN BUTTON -->
+
+            <div class="action-area">
+
+                <a
+                    href="{{ url_for('ai_engine_page') }}"
+                    class="action-button"
+                    data-i18n="newScan">
+
+                    Start New Scan
+
+                </a>
+
+            </div>
+
+        {% endif %}
+
+    </main>
+
+
+    <!-- LANGUAGE SCRIPT -->
+
+    <script src="{{ url_for('static', filename='js/language.js') }}"></script>
+{% include "partials/chatbot_widget.html" %}
+</body>
+</html>
+```

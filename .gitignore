@@ -1,0 +1,14 @@
+.env
+.env.*
+!.env.example
+.venv/
+venv/
+.venv.zip
+__pycache__/
+*.pyc
+.vscode/
+tempCodeRunnerFile.py
+cropvision.db
+instance/
+static/uploads/*
+!static/uploads/.gitkeep

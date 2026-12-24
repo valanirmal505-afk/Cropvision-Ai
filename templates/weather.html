@@ -1,0 +1,345 @@
+
+<!DOCTYPE html>
+<html lang="{{ language|default('en') }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>CropVision AI | Weather</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+
+    <style>
+        body {
+            background: #080d0b;
+            color: #edf5ed;
+            font-family: Arial, sans-serif;
+            margin: 0;
+        }
+
+        .weather-container {
+            max-width: 1050px;
+            margin: 45px auto;
+            padding: 20px;
+        }
+
+        .weather-header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .weather-header h1 {
+            color: #a3f56b;
+            font-size: 32px;
+        }
+
+        .weather-card {
+            background: #101914;
+            border: 1px solid #26372b;
+            border-radius: 18px;
+            padding: 25px;
+            margin-bottom: 22px;
+        }
+
+        .search-form {
+            display: flex;
+            gap: 12px;
+            max-width: 600px;
+            margin: 25px auto;
+        }
+
+        .search-form input {
+            flex: 1;
+            min-width: 0;
+            padding: 14px;
+            border-radius: 9px;
+            border: 1px solid #52644e;
+            background: #16221a;
+            color: white;
+            font-size: 16px;
+        }
+
+        .search-form button {
+            padding: 14px 22px;
+            border: none;
+            border-radius: 9px;
+            background: #a3f56b;
+            color: #101914;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .current-weather {
+            text-align: center;
+        }
+
+        .temperature {
+            color: #a3f56b;
+            font-size: 55px;
+            font-weight: bold;
+            margin: 15px 0;
+        }
+
+        .condition {
+            font-size: 21px;
+            margin-bottom: 20px;
+        }
+
+        .weather-details {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 14px;
+        }
+
+        .detail-box {
+            background: #16221a;
+            border-radius: 12px;
+            padding: 18px 10px;
+            text-align: center;
+        }
+
+        .detail-box span {
+            display: block;
+            color: #a3f56b;
+            font-size: 21px;
+            font-weight: bold;
+            margin-top: 10px;
+        }
+
+        .forecast-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+        }
+
+        .forecast-day {
+            background: #16221a;
+            border-radius: 12px;
+            padding: 18px;
+            text-align: center;
+        }
+
+        .forecast-day h3 {
+            color: #a3f56b;
+        }
+
+        .forecast-day p {
+            line-height: 1.7;
+        }
+
+        .weather-error {
+            background: #321c1c;
+            border: 1px solid #874747;
+            color: #ffd4d4;
+            padding: 14px;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        .language-controls {
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+            padding: 18px 5%;
+        }
+
+        .language-controls button {
+            background: #16221a;
+            border: 1px solid #52644e;
+            color: white;
+            padding: 8px 13px;
+            border-radius: 7px;
+            cursor: pointer;
+        }
+
+        .language-controls button.active {
+            background: #a3f56b;
+            color: #101914;
+        }
+
+        .weather-note {
+            color: #c4cbbf;
+            font-size: 13px;
+            line-height: 1.6;
+        }
+
+        @media (max-width: 700px) {
+            .weather-details {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .forecast-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .search-form {
+                flex-direction: column;
+            }
+
+            .temperature {
+                font-size: 43px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <nav class="navbar">
+
+    <a href="/" class="logo">
+        CROPVISION<span> AI.</span>
+    </a>
+
+    <div class="nav-links">
+        <a href="/" data-i18n="home">Home</a>
+        <a href="/index" data-i18n="scanner">AI Scanner</a>
+        <a href="weather"  class="active"data-i18n="weather">Weather</a>
+        <a href="/market" data-i18n="solutions">Solutions</a>
+        <a href="/contact" data-i18n="contact">Contact Us</a>
+    </div>
+
+    <div class="language-switcher">
+    <button type="button" data-language="en">EN</button>
+    <button type="button" data-language="gu">ગુજરાતી</button>
+</div>
+
+</nav>
+
+
+    <main class="weather-container">
+
+       <header class="weather-header">
+    <h1 data-i18n="weatherTitle">Live Weather</h1>
+    <p data-i18n="weatherSubtitle">
+        Weather information for better crop planning.
+    </p>
+</header>
+
+        <form class="search-form" method="POST" action="{{ url_for('weather_page') }}">
+    <input
+        type="text"
+        name="city"
+        data-i18n-placeholder="enterCity"
+        placeholder="Enter city name"
+        value="{{ city|default('') }}"
+        required
+    >
+
+    <input type="hidden" name="lang" value="{{ language|default('en') }}">
+
+    <button type="submit" data-i18n="search">Search</button>
+</form>
+        {% if error %}
+            <div class="weather-error">
+                {{ error }}
+            </div>
+        {% endif %}
+
+        {% if weather %}
+
+            <section class="weather-card current-weather">
+
+                <h2>
+                    {{ weather.city }}, {{ weather.country }}
+                </h2>
+
+                <div class="temperature">
+                    {{ weather.temperature }}°C
+                </div>
+
+                <div class="condition">
+                    {{ weather.condition }}
+                </div>
+
+                <p>
+                    Feels like: {{ weather.feels_like }}°C
+                </p>
+
+                <p>
+                    Local time: {{ weather.time }}
+                </p>
+
+            </section>
+
+            <section class="weather-card">
+
+                <h2>Current Weather Details</h2>
+
+                <div class="weather-details">
+
+                    <div class="detail-box">
+                        Humidity
+                        <span>{{ weather.humidity }}%</span>
+                    </div>
+
+                    <div class="detail-box">
+                        Wind Speed
+                        <span>{{ weather.wind_speed }} km/h</span>
+                    </div>
+
+                    <div class="detail-box">
+                        Rain
+                        <span>{{ weather.rain }} mm</span>
+                    </div>
+
+                    <div class="detail-box">
+                        Precipitation
+                        <span>{{ weather.precipitation }} mm</span>
+                    </div>
+
+                </div>
+
+            </section>
+
+            <section class="weather-card">
+
+                <h2>3-Day Weather Forecast</h2>
+
+                <div class="forecast-grid">
+
+                    {% for day in weather.forecast %}
+
+                        <article class="forecast-day">
+
+                            <h3>{{ day.date }}</h3>
+
+                            <p>{{ day.condition }}</p>
+
+                            <p>
+                                Maximum: {{ day.temperature_max }}°C
+                            </p>
+
+                            <p>
+                                Minimum: {{ day.temperature_min }}°C
+                            </p>
+
+                            <p>
+                                Rain chance: {{ day.rain_probability }}%
+                            </p>
+
+                            <p>
+                                Rainfall: {{ day.rainfall }} mm
+                            </p>
+
+                        </article>
+
+                    {% endfor %}
+
+                </div>
+
+            </section>
+
+            <p class="weather-note">
+                Weather data is provided by Open-Meteo.
+                Forecasts are estimates and should be considered alongside
+                local agricultural guidance.
+            </p>
+
+        {% endif %}
+
+    </main>
+
+    <script src="{{ url_for('static', filename='js/language.js') }}"></script>
+    {% include "partials/chatbot_widget.html" %}
+</body>
+</html>

@@ -1,0 +1,574 @@
+
+<!DOCTYPE html>
+<html lang="{{ language|default('en') }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>CropVision AI | Diagnosis Report</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&family=Noto+Sans+Gujarati:wght@400;500;600;700&display=swap"
+          rel="stylesheet">
+
+    <style>
+        body {
+            margin: 0;
+            background: #050b0a;
+            color: #e9f5ef;
+            font-family: 'DM Sans', sans-serif;
+        }
+
+        .result-container {
+            width: 92%;
+            max-width: 1150px;
+            margin: 50px auto;
+        }
+
+        .result-header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        .result-header .eyebrow {
+            color: #55e6a5;
+            letter-spacing: 3px;
+            font-size: 12px;
+            font-weight: 800;
+        }
+
+        .result-header h1 {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: clamp(30px, 5vw, 46px);
+            margin: 14px 0;
+        }
+
+        .result-header p {
+            color: #91aaa0;
+        }
+
+        .result-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+        }
+
+        .result-card {
+            padding: 25px;
+            border-radius: 20px;
+            background: linear-gradient(145deg, #101c18, #09120f);
+            border: 1px solid rgba(120,190,155,.17);
+            min-width: 0;
+        }
+
+        .card-label {
+            color: #55e6a5;
+            font-size: 11px;
+            letter-spacing: 2px;
+            font-weight: 800;
+            margin-bottom: 18px;
+        }
+
+        .leaf-image {
+            width: 100%;
+            height: 330px;
+            object-fit: contain;
+            display: block;
+            border-radius: 14px;
+            background: #050b09;
+        }
+
+        .diagnosis-card {
+            background:
+                radial-gradient(circle at top right, rgba(40,180,120,.13), transparent 45%),
+                linear-gradient(145deg, #10221a, #09120f);
+            border-color: rgba(85,230,165,.3);
+        }
+
+        .diagnosis-icon {
+            font-size: 38px;
+            margin: 15px 0;
+        }
+
+        .diagnosis-card h2 {
+            color: #75efb5;
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: clamp(24px, 3vw, 34px);
+            overflow-wrap: anywhere;
+        }
+
+        .prediction-tag {
+            display: inline-block;
+            padding: 10px 15px;
+            border-radius: 8px;
+            background: rgba(85,230,165,.1);
+            border: 1px solid rgba(85,230,165,.2);
+            color: #a4f4ce;
+            font-size: 13px;
+            overflow-wrap: anywhere;
+        }
+
+        .section {
+            margin-top: 25px;
+        }
+
+        .section h2 {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 23px;
+            margin: 0 0 18px;
+        }
+
+        .description {
+            color: #b3c7bd;
+            font-size: 15px;
+            line-height: 1.9;
+            overflow-wrap: anywhere;
+        }
+
+        .disease-layout,
+        .product-layout {
+            display: grid;
+            grid-template-columns: 230px 1fr;
+            gap: 24px;
+            align-items: center;
+        }
+
+        .reference-image,
+        .product-image {
+            width: 100%;
+            height: 200px;
+            object-fit: contain;
+            display: block;
+            border-radius: 14px;
+            background: #050b09;
+        }
+
+        .prevention-card {
+            border-left: 3px solid #55e6a5;
+        }
+
+        .prevention-text {
+            color: #c1d2c9;
+            line-height: 1.9;
+            white-space: pre-line;
+        }
+
+        .product-name {
+            color: #75efb5;
+            font-size: 22px;
+            margin: 0 0 12px;
+            overflow-wrap: anywhere;
+        }
+
+        .product-link {
+            display: inline-block;
+            padding: 13px 21px;
+            margin-top: 15px;
+            background: #55e6a5;
+            color: #06140d;
+            text-decoration: none;
+            border-radius: 9px;
+            font-weight: 800;
+            font-size: 13px;
+        }
+
+        .product-link:hover {
+            background: #8affc5;
+            color: #06140d;
+        }
+
+        .important-note {
+            margin-top: 25px;
+            padding: 22px;
+            background: rgba(255,190,90,.05);
+            border: 1px solid rgba(255,190,90,.22);
+            border-radius: 14px;
+        }
+
+        .important-note h3 {
+            color: #ffc978;
+            margin-top: 0;
+        }
+
+        .important-note p {
+            color: #b9c4bc;
+            line-height: 1.8;
+            font-size: 13px;
+        }
+
+        .result-buttons {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-top: 35px;
+        }
+
+        .result-btn {
+            display: inline-block;
+            padding: 14px 24px;
+            border-radius: 9px;
+            text-decoration: none;
+            font-size: 13px;
+            font-weight: 800;
+        }
+
+        .primary-btn {
+            background: #55e6a5;
+            color: #06140d;
+        }
+
+        .secondary-btn {
+            background: #101b16;
+            color: #c5e5d4;
+            border: 1px solid rgba(120,190,155,.3);
+        }
+
+        .image-fallback {
+            min-height: 200px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            gap: 10px;
+            color: #91aaa0;
+            background: #050b09;
+            border: 1px dashed rgba(120,190,155,.3);
+            border-radius: 14px;
+            text-align: center;
+            padding: 15px;
+        }
+
+        .image-fallback span {
+            font-size: 32px;
+        }
+
+        .result-footer {
+            text-align: center;
+            color: #71877c;
+            font-size: 12px;
+            margin-top: 50px;
+            padding-top: 25px;
+            border-top: 1px solid rgba(120,190,155,.12);
+        }
+
+        @media(max-width: 760px) {
+            .result-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .disease-layout,
+            .product-layout {
+                grid-template-columns: 1fr;
+            }
+
+            .leaf-image {
+                height: 260px;
+            }
+
+            .result-card {
+                padding: 19px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- NAVIGATION -->
+   <nav class="navbar">
+
+    <a href="/" class="logo">
+        CROPVISION<span> AI.</span>
+    </a>
+
+    <div class="nav-links">
+        <a href="/" data-i18n="home">Home</a>
+        <a href="/index" data-i18n="scanner">AI Scanner</a>
+        <a href="weather"data-i18n="weather">Weather</a>
+        <a href="/market" data-i18n="solutions">Solutions</a>
+        <a href="/contact" class="active" data-i18n="contact">Contact Us</a>
+    </div>
+
+    <div class="language-switcher">
+    <button type="button" data-language="en">EN</button>
+    <button type="button" data-language="gu">ગુજરાતી</button>
+</div>
+
+</nav>
+
+
+    <main class="result-container">
+
+        <!-- HEADER -->
+        <header class="result-header">
+
+            <div class="eyebrow" data-i18n="analysisComplete">
+                NEURAL ANALYSIS // COMPLETED
+            </div>
+
+            <h1 data-i18n="diagnosisTitle">
+                AI Diagnosis Report
+            </h1>
+
+            <p data-i18n="diagnosisDescription">
+                Your crop image has been analyzed by CropVision AI.
+            </p>
+
+        </header>
+
+
+        <!-- UPLOADED IMAGE AND PREDICTION -->
+        <section class="result-grid">
+
+            <article class="result-card">
+
+                <div class="card-label" data-i18n="detectedCondition">
+                    ANALYZED LEAF IMAGE
+                </div>
+
+                {% if uploaded_image_url %}
+
+                    <img
+                        src="{{ uploaded_image_url }}"
+                        class="leaf-image"
+                        alt="Uploaded tomato leaf"
+                        onerror="this.style.display='none';this.nextElementSibling.style.display='flex';"
+                    >
+
+                    <div class="image-fallback" style="display:none;">
+                        <span>🍃</span>
+                        <p data-i18n="uploadedImageError">Uploaded image could not be loaded.</p>
+                    </div>
+
+                {% else %}
+
+                    <div class="image-fallback">
+                        <span>🍃</span>
+                        <p data-i18n="uploadedImageUnavailable">Uploaded image is unavailable.</p>
+                    </div>
+
+                {% endif %}
+
+                <p class="description" data-i18n="originalImageCaption">
+                    Original image submitted for AI analysis.
+                </p>
+
+            </article>
+
+
+            <article class="result-card diagnosis-card">
+
+                <div class="card-label" data-i18n="predictedClass">
+                    AI DETECTED CONDITION
+                </div>
+
+                <div class="diagnosis-icon">🌿</div>
+
+                <h2 data-lang-en="{{ source_title|e }}" data-lang-gu="{{ title|e }}">{{ source_title }}</h2>
+
+                <div class="prediction-tag">
+                    <span data-i18n="modelOutput">MODEL OUTPUT:</span>
+                    {{ pred }}
+                </div>
+
+                <p class="description" style="margin-top:22px;" data-i18n="predictionCaption">
+                    This is the prediction generated by the trained CNN model.
+                </p>
+
+            </article>
+
+        </section>
+
+
+        <!-- DISEASE INFORMATION -->
+        <section class="section result-card">
+
+            <div class="card-label" data-i18n="diseaseReference">
+                DISEASE REFERENCE
+            </div>
+
+            <h2 data-i18n="diseaseInformation">
+                Disease Information
+            </h2>
+
+            <div class="disease-layout">
+
+                {% if image_url %}
+
+                    <img
+                        src="{{ image_url }}"
+                        class="reference-image"
+                        alt="Disease reference image"
+                        onerror="this.style.display='none';this.nextElementSibling.style.display='flex';"
+                    >
+
+                    <div class="image-fallback" style="display:none;">
+                        <span>🌱</span>
+                        <p>Disease reference image could not be loaded.</p>
+                    </div>
+
+                {% else %}
+
+                    <div class="image-fallback">
+                        <span>🌱</span>
+                        <p data-i18n="noReferenceImage">
+                            No reference image available.
+                        </p>
+                    </div>
+
+                {% endif %}
+
+                <div>
+
+                    <h3 style="color:#75efb5;" data-lang-en="{{ source_title|e }}" data-lang-gu="{{ title|e }}">{{ source_title }}</h3>
+
+                    <p class="description" data-lang-en="{{ source_description|e }}" data-lang-gu="{{ desc|e }}">{{ source_description }}</p>
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- PREVENTION -->
+        <section class="section result-card prevention-card">
+
+            <div class="card-label" data-i18n="preventionCare">
+                CROP CARE GUIDANCE
+            </div>
+
+            <h2 data-i18n="preventionSteps">
+                Prevention & Care
+            </h2>
+
+            <div class="prevention-text" data-lang-en="{{ source_prevent|e }}" data-lang-gu="{{ prevent|e }}">{{ source_prevent }}</div>
+
+        </section>
+
+
+        <!-- PRODUCT RECOMMENDATION -->
+        <section class="section result-card">
+
+            <div class="card-label" data-i18n="suggestedSolution">
+                RECOMMENDED RESOURCE
+            </div>
+
+            <h2 data-i18n="recommendedProduct">
+                Suggested Product
+            </h2>
+
+            <div class="product-layout">
+
+                {% if simage %}
+
+                    <img
+                        src="{{ simage }}"
+                        class="product-image"
+                        alt="Suggested agricultural product"
+                        onerror="this.style.display='none';this.nextElementSibling.style.display='flex';"
+                    >
+
+                    <div class="image-fallback" style="display:none;">
+                        <span>🌿</span>
+                        <p data-i18n="solutionImageError">Solution image could not be loaded.</p>
+                    </div>
+
+                {% else %}
+
+                    <div class="image-fallback">
+                        <span>🌿</span>
+                        <p data-i18n="noSolutionImage">No solution image available.</p>
+                    </div>
+
+                {% endif %}
+
+                <div>
+
+                    <h3 class="product-name">
+                        {{ sname }}
+                    </h3>
+
+                    <p class="description"
+                       data-i18n="productDescription">
+                        Suggested agricultural resource for further information.
+                    </p>
+
+                    {% if buy_link %}
+
+                        <a href="{{ buy_link }}"
+                           target="_blank"
+                           rel="noopener noreferrer"
+                           class="product-link"
+                           data-i18n="viewProduct">
+                            VIEW RESOURCE ↗
+                        </a>
+
+                    {% endif %}
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- IMPORTANT NOTE -->
+        <section class="important-note">
+
+            <h3 data-i18n="importantNote">
+                IMPORTANT NOTE
+            </h3>
+
+            <p data-i18n="resultDisclaimer">
+                CropVision AI provides an AI-generated prediction for educational and informational purposes. Results may not always be accurate. Verify the condition with a qualified agricultural expert before making treatment decisions.
+            </p>
+
+        </section>
+
+
+        <!-- BUTTONS -->
+        <div class="result-buttons">
+
+            <a href="/index"
+               class="result-btn primary-btn"
+               data-i18n="analyzeAnother">
+                ANALYZE ANOTHER IMAGE
+            </a>
+
+            <a href="/"
+               class="result-btn secondary-btn"
+               data-i18n="homeButton">
+                BACK TO HOME
+            </a>
+
+        </div>
+
+
+        <!-- FOOTER -->
+        <footer class="result-footer">
+
+            <p>
+                © 2026 CropVision AI.
+                <span data-i18n="footerCopyright">
+                    All rights reserved.
+                </span>
+            </p>
+
+            <p data-i18n="footerDescription">
+                Intelligent crop health analysis powered by deep learning.
+            </p>
+
+        </footer>
+
+    </main>
+
+
+    <!-- LOAD LANGUAGE SCRIPT ONCE -->
+    <script src="{{ url_for('static', filename='js/language.js') }}"></script>
+    {% include "partials/chatbot_widget.html" %}
+</body>
+</html>
