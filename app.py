@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pandas as pd
 import torch
+import threading
 
 from flask import Flask, redirect, render_template, request, url_for
 from PIL import Image
@@ -52,27 +53,55 @@ supplement_info = pd.read_csv(
 )
 
 
+
 # =====================================================
-# 3. LOAD ORIGINAL 39-CLASS CNN MODEL
+# 3. LAZY LOAD ORIGINAL 39-CLASS CNN MODEL
 # =====================================================
 
 device = torch.device("cpu")
 
-model = CNN.CNN(39)
+model = None
+_model_lock = threading.Lock()
 
 model_path = BASE_DIR / "plant_disease_model_1_latest.pt"
 
-model.load_state_dict(
-    torch.load(
-        model_path,
-        map_location=device,
-        weights_only=True
-    )
-)
 
-model.to(device)
-model.eval()
+def get_original_model():
+    """
+    Load the original CNN only when the original
+    prediction route needs it.
+    """
 
+    global model
+
+    if model is None:
+        with _model_lock:
+            if model is None:
+                app.logger.info(
+                    "Loading original 39-class CNN model..."
+                )
+
+                loaded_model = CNN.CNN(39)
+
+                state_dict = torch.load(
+                    model_path,
+                    map_location=device,
+                    weights_only=True
+                )
+
+                loaded_model.load_state_dict(state_dict)
+                loaded_model.to(device)
+                loaded_model.eval()
+
+                model = loaded_model
+
+                del state_dict
+
+                app.logger.info(
+                    "Original CNN model loaded successfully."
+                )
+
+    return model
 
 # =====================================================
 # 4. ORIGINAL IMAGE PREPROCESSING
@@ -89,26 +118,15 @@ inference_transform = transforms.Compose([
 # 5. ORIGINAL PREDICTION FUNCTION
 # =====================================================
 
-def normalize_crop_name(value):
-    """Normalize crop labels for reliable comparison."""
-
-    return (
-        str(value)
-        .strip()
-        .lower()
-        .replace(",", "")
-        .replace("_", " ")
-        .replace("  ", " ")
-    )
-
 
 def prediction(image_path, selected_crop):
     """
     Original 39-class CNN prediction.
 
-    Predict across all classes, then validate the
-    selected crop. Do not force predictions by masking.
+    Load the model only when this function is called.
     """
+
+    original_model = get_original_model()
 
     with Image.open(image_path) as image:
         image = image.convert("RGB")
@@ -116,8 +134,8 @@ def prediction(image_path, selected_crop):
 
     input_data = input_data.to(device)
 
-    with torch.no_grad():
-        output = model(input_data).squeeze(0)
+    with torch.inference_mode():
+        output = original_model(input_data).squeeze(0)
         index = output.argmax(dim=0).item()
 
     class_name = CNN.idx_to_classes.get(index, "")
